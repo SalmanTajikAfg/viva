@@ -1,0 +1,36 @@
+name: Build OrangeFox Recovery (viva)
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Device Tree
+        uses: actions/checkout@v4
+        with:
+          path: device/xiaomi/viva
+
+      - name: Setup Build Env & Sync Fox_12.1 Manifest
+        run: |
+          sudo apt-get update && sudo apt-get install -y git-lfs ccache zip curl
+          mkdir -p ~/fox_12.1 && cd ~/fox_12.1
+          git config --global user.name "CI" && git config --global user.email "ci@example.com"
+          repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b fox_12.1
+          repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags
+
+      - name: Copy Device Tree & Build
+        run: |
+          cp -r ${{ github.workspace }}/device/xiaomi/viva ~/fox_12.1/device/xiaomi/
+          cd ~/fox_12.1
+          source build/envsetup.sh
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export FOX_BUILD_DEVICE=viva
+          export OF_TARGET_DEVICES=viva
+          lunch twrp_viva-eng || lunch omni_viva-eng
+          mka adbd recoveryimage -j$(nproc)
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeFox-viva
+          path: ~/fox_12.1/out/target/product/viva/OrangeFox*.zip
