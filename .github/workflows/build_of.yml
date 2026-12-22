@@ -19,15 +19,14 @@ jobs:
           chmod a+rx /usr/local/bin/repo
           mkdir -p ~/fox_work && cd ~/fox_work
           git config --global user.name "CI" && git config --global user.email "ci@example.com"
-          BRANCH=$(git ls-remote --heads https://gitlab.com/OrangeFox/Manifest.git | awk -F'refs/heads/' '{print $2}' | grep -E 'fox_12|fox_11|fox_10|main|master' | head -n1)
-          echo "Detected branch: ${BRANCH:-fox_12.1}"
-          repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b "${BRANCH:-fox_12.1}"
+          repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b fox_16.0
           repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags
 
       - name: Copy Device Tree & Build
         run: |
           set -e
-          cp -r ${{ github.workspace }}/device/xiaomi/viva ~/fox_work/device/xiaomi/
+          mkdir -p ~/fox_work/device/xiaomi
+          cp -r "${{ github.workspace }}/device/xiaomi/viva/device_xiaomi_viva" ~/fox_work/device/xiaomi/viva
           cd ~/fox_work
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
