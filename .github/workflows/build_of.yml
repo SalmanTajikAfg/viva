@@ -12,7 +12,11 @@ jobs:
 
       - name: Setup Build Env & Sync Fox_12.1 Manifest
         run: |
-          sudo apt-get update && sudo apt-get install -y git-lfs ccache zip curl
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y git-lfs ccache zip curl python3
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
+          chmod a+rx /usr/local/bin/repo
           mkdir -p ~/fox_12.1 && cd ~/fox_12.1
           git config --global user.name "CI" && git config --global user.email "ci@example.com"
           repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b fox_12.1
@@ -20,6 +24,7 @@ jobs:
 
       - name: Copy Device Tree & Build
         run: |
+          set -e
           cp -r ${{ github.workspace }}/device/xiaomi/viva ~/fox_12.1/device/xiaomi/
           cd ~/fox_12.1
           source build/envsetup.sh
