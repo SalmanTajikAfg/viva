@@ -32,7 +32,7 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export FOX_BUILD_DEVICE=viva
           export OF_TARGET_DEVICES=viva
-          lunch twrp_viva-eng || lunch omni_viva-eng
+          lunch of_viva-eng
           mka adbd recoveryimage -j$(nproc)
 
       - name: Upload Artifacts
