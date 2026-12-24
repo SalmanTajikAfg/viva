@@ -18,23 +18,11 @@ replace_once(
     'pctx = android.NewPackageContext("android/soong/generator")',
     'pctx = android.NewPackageContext("omnirom/soong/generator")',
 )
-replace_once(
-    omni / "build/soong/Android.bp",
-    'name: "generated_kernel_includes",',
-    'name: "omni_generated_kernel_includes",',
-)
-replace_once(
-    omni / "build/soong/Android.bp",
-    '    generated_headers: ["generated_kernel_includes"],',
-    '    generated_headers: ["omni_generated_kernel_includes"],',
-)
-replace_once(
-    omni / "build/soong/Android.bp",
-    '    export_generated_headers: ["generated_kernel_includes"],',
-    '    export_generated_headers: ["omni_generated_kernel_includes"],',
-)
-replace_once(
-    omni / "build/soong/Android.bp",
-    'name: "generated_kernel_headers",',
-    'name: "omni_generated_kernel_headers",',
-)
+
+blueprint = omni / "build/soong/Android.bp"
+text = blueprint.read_text()
+marker = 'omni_generator {\n    name: "generated_kernel_includes",'
+count = text.count(marker)
+if count != 1:
+    raise SystemExit(f"Expected one Omni kernel-header block in {blueprint}, found {count}")
+blueprint.write_text(text.split(marker, 1)[0].rstrip() + "\n")
