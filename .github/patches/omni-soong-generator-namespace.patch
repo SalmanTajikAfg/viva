@@ -1,0 +1,8 @@
+diff --git a/build/soong/generator/generator.go b/build/soong/generator/generator.go
+--- a/build/soong/generator/generator.go
++++ b/build/soong/generator/generator.go
+@@ -35,3 +35,3 @@
+ var (
+-	pctx = android.NewPackageContext("android/soong/generator")
++	pctx = android.NewPackageContext("omnirom/soong/generator")
+ )
