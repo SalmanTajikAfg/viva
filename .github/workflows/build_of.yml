@@ -23,7 +23,7 @@ jobs:
           mkdir -p .repo/local_manifests
           cp "${{ github.workspace }}/device/xiaomi/viva/orangefox-local-manifest.xml" .repo/local_manifests/viva.xml
           repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags
-          git -C vendor/omni apply "${{ github.workspace }}/device/xiaomi/viva/.github/patches/omni-soong-generator-namespace.patch"
+          python3 "${{ github.workspace }}/device/xiaomi/viva/.github/scripts/patch_omni_soong.py" vendor/omni
 
       - name: Copy Device Tree & Build
         run: |
