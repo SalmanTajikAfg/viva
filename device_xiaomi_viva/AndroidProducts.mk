@@ -9,6 +9,6 @@ PRODUCT_MAKEFILES := \
     $(LOCAL_DIR)/of_viva.mk
 
 COMMON_LUNCH_CHOICES := \
-    of_viva-user \
-    of_viva-userdebug \
-    of_viva-eng
+    of_viva-ap2a-user \
+    of_viva-ap2a-userdebug \
+    of_viva-ap2a-eng
