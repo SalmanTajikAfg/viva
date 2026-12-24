@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+    <remote name="omni" fetch="https://github.com/omnirom/" />
+    <project name="android_vendor_omni" path="vendor/omni" remote="omni" revision="android-16" />
+</manifest>

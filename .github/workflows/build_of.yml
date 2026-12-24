@@ -20,6 +20,8 @@ jobs:
           mkdir -p ~/fox_work && cd ~/fox_work
           git config --global user.name "CI" && git config --global user.email "ci@example.com"
           repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b fox_16.0
+          mkdir -p .repo/local_manifests
+          cp "${{ github.workspace }}/device/xiaomi/viva/orangefox-local-manifest.xml" .repo/local_manifests/viva.xml
           repo sync -c -j$(nproc) --force-sync --no-clone-bundle --no-tags
 
       - name: Copy Device Tree & Build
