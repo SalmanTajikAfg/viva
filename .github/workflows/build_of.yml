@@ -44,3 +44,39 @@ jobs:
         with:
           name: OrangeFox-viva
           path: ~/fox_work/out/target/product/viva/OrangeFox*.zip
+      - name: Build OrangeFox Recovery (viva)
+        id: build_fox
+        env:
+          ALLOW_MISSING_DEPENDENCIES: true
+          FOX_BUILD_DEVICE: viva
+          OF_MAINTAINER: SalmanTajik
+          # این متغیرها را در صورت نیاز با مقادیر BoardConfig خودت هماهنگ کن
+          FOX_USE_TWRP_RECOVERY_IMAGE_BUILDER: 1
+          LC_ALL: C
+        run: |
+          set -o pipefail
+          cd ~/fox_12.1  # مسیر سورس OrangeFox را اگر فرق دارد اصلاح کن
+
+          source build/envsetup.sh
+          lunch twrp_viva-eng || { echo "::error::Lunch failed for twrp_viva-eng"; exit 1; }
+
+          # اجرای بیلد با ذخیره کامل لاگ و نمایش زنده
+          mka adbd bootimage 2>&1 | tee ~/build.log
+
+      - name: Print Error Summary on Failure
+        if: failure()
+        run: |
+          echo "=== آخرین ۸۰ خط لاگ بیلد ==="
+          tail -n 80 ~/build.log || true
+
+          echo ""
+          echo "=== خطوط دارای خطای کلیدی (FAILED / ERROR / ninja) ==="
+          grep -nE "FAILED:|error:|Error [0-9]+|ninja: build stopped|Cannot find|undefined reference" ~/build.log | tail -n 50 || true
+
+      - name: Upload Build Log (on Failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orangefox-viva-build-log
+          path: ~/build.log
+          retention-days: 3
