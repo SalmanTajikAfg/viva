@@ -4,12 +4,23 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350
     steps:
       - name: Checkout Device Tree
         uses: actions/checkout@v4
         with:
           path: device/xiaomi/viva
+
+      - name: Free Disk Space & Add Swap
+        run: |
+          set -e
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 24G /swap_build
+          sudo chmod 600 /swap_build
+          sudo mkswap /swap_build
+          sudo swapon /swap_build
+          free -h
+          df -h /
 
       - name: Setup Build Env & Sync OrangeFox Manifest
         run: |
@@ -37,41 +48,17 @@ jobs:
           export FOX_BUILD_DEVICE=viva
           export OF_TARGET_DEVICES=viva
           lunch of_viva-ap2a-eng
-          mka adbd recoveryimage -j$(nproc)
+          set -o pipefail
+          ( while sleep 60; do free -m; df -h / | tail -1; done ) &
+          MONITOR=$!
+          trap 'kill $MONITOR' EXIT
+          mka adbd recoveryimage -j2 2>&1 | tee ~/build.log
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: OrangeFox-viva
           path: ~/fox_work/out/target/product/viva/OrangeFox*.zip
-      - name: Build OrangeFox Recovery (viva)
-        id: build_fox
-        env:
-          ALLOW_MISSING_DEPENDENCIES: true
-          FOX_BUILD_DEVICE: viva
-          OF_MAINTAINER: SalmanTajik
-          # این متغیرها را در صورت نیاز با مقادیر BoardConfig خودت هماهنگ کن
-          FOX_USE_TWRP_RECOVERY_IMAGE_BUILDER: 1
-          LC_ALL: C
-        run: |
-          set -o pipefail
-          cd ~/fox_12.1  # مسیر سورس OrangeFox را اگر فرق دارد اصلاح کن
-
-          source build/envsetup.sh
-          lunch twrp_viva-eng || { echo "::error::Lunch failed for twrp_viva-eng"; exit 1; }
-
-          # اجرای بیلد با ذخیره کامل لاگ و نمایش زنده
-          mka adbd bootimage 2>&1 | tee ~/build.log
-
-      - name: Print Error Summary on Failure
-        if: failure()
-        run: |
-          echo "=== آخرین ۸۰ خط لاگ بیلد ==="
-          tail -n 80 ~/build.log || true
-
-          echo ""
-          echo "=== خطوط دارای خطای کلیدی (FAILED / ERROR / ninja) ==="
-          grep -nE "FAILED:|error:|Error [0-9]+|ninja: build stopped|Cannot find|undefined reference" ~/build.log | tail -n 50 || true
 
       - name: Upload Build Log (on Failure)
         if: failure()
