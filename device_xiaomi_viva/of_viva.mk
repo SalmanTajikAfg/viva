@@ -23,7 +23,8 @@ PRODUCT_MANUFACTURER := xiaomi
 
 PRODUCT_GMS_CLIENTID_BASE := android-xiaomi
 
+# Match the installed Android 13 firmware build V816.0.4.0.TGDMIXM.
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    PRIVATE_BUILD_DESC="viva-user 12 SP1A.210812.016 V816.0.4.0.TGDMIXM release-keys"
+    PRIVATE_BUILD_DESC="viva-user 13 TP1A.220624.014 V816.0.4.0.TGDMIXM release-keys"
 
-BUILD_FINGERPRINT := Redmi/viva_global/viva:12/SP1A.210812.016/V816.0.4.0.TGDMIXM:user/release-keys
+BUILD_FINGERPRINT := Redmi/viva_global/viva:13/TP1A.220624.014/V816.0.4.0.TGDMIXM:user/release-keys
