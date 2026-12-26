@@ -44,21 +44,40 @@ jobs:
 
       - name: Copy Device Tree & Build Boot Image
         run: |
-          set -e
+          set -Eeuxo pipefail
+          exec > >(tee -a "$GITHUB_WORKSPACE/build.log") 2>&1
+          trap 'rc=$?; echo "::error::Build setup failed at: $BASH_COMMAND (exit $rc)"; trap - ERR; exit "$rc"' ERR
+
+          echo "===== DEVICE TREE COPY ====="
           mkdir -p ~/fox_work/device/xiaomi
           cp -r "${{ github.workspace }}/device/xiaomi/viva/device_xiaomi_viva" ~/fox_work/device/xiaomi/viva
           cd ~/fox_work
+
+          echo "===== ENVSETUP START ====="
           source build/envsetup.sh
+          echo "===== ENVSETUP COMPLETE ====="
+
           export ALLOW_MISSING_DEPENDENCIES=true
           export FOX_BUILD_DEVICE=viva
           export FOX_AB_DEVICE=1
           export LC_ALL=C
+
+          echo "===== LUNCH START ====="
           lunch twrp_viva-eng
-          set -o pipefail
-          ( while sleep 60; do free -m; df -h / | tail -1; done ) &
+          echo "===== LUNCH COMPLETE ====="
+          echo "===== BUILD START ====="
+
+          ( while sleep 60; do
+              echo "===== RESOURCE MONITOR ====="
+              free -h
+              df -h /
+            done ) &
           MONITOR=$!
-          trap 'kill $MONITOR' EXIT
-          mka adbd bootimage -j2 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          trap 'kill "$MONITOR" 2>/dev/null || true' EXIT
+
+          mka adbd bootimage -j2
+          echo "===== BUILD COMPLETE ====="
+
           mkdir -p "$GITHUB_WORKSPACE/artifacts"
           find ~/fox_work/out/target/product/viva -maxdepth 1 -type f \
             \( -name 'OrangeFox*.zip' -o -name 'OrangeFox*.img' -o -name 'boot.img' \) \
@@ -77,4 +96,5 @@ jobs:
         with:
           name: orangefox-viva-build-log
           path: build.log
+          if-no-files-found: warn
           retention-days: 3
