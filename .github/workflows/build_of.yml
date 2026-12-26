@@ -2,6 +2,9 @@ name: Build OrangeFox Recovery (viva)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/fbe-orangefox-viva
 
 jobs:
   build:
