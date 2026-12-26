@@ -29,6 +29,7 @@ jobs:
           set -e
           sudo apt-get update
           sudo apt-get install -y git-lfs ccache zip curl python3
+          git lfs install
           curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
           sudo chmod a+rx /usr/local/bin/repo
           git config --global user.name "CI"
@@ -57,22 +58,23 @@ jobs:
           ( while sleep 60; do free -m; df -h / | tail -1; done ) &
           MONITOR=$!
           trap 'kill $MONITOR' EXIT
-          mka adbd bootimage -j2 2>&1 | tee ~/build.log
+          mka adbd bootimage -j2 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          mkdir -p "$GITHUB_WORKSPACE/artifacts"
+          find ~/fox_work/out/target/product/viva -maxdepth 1 -type f \
+            \( -name 'OrangeFox*.zip' -o -name 'OrangeFox*.img' -o -name 'boot.img' \) \
+            -exec cp -f {} "$GITHUB_WORKSPACE/artifacts/" \;
 
       - name: Upload Recovery Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: OrangeFox-viva-boot
-          path: |
-            ~/fox_work/out/target/product/viva/OrangeFox*.zip
-            ~/fox_work/out/target/product/viva/OrangeFox*.img
-            ~/fox_work/out/target/product/viva/boot.img
-          if-no-files-found: warn
+          path: artifacts/*
+          if-no-files-found: error
 
       - name: Upload Build Log (on Failure)
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: orangefox-viva-build-log
-          path: ~/build.log
+          path: build.log
           retention-days: 3
