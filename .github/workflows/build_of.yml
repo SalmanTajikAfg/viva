@@ -1,6 +1,8 @@
 name: Build OrangeFox Recovery (viva)
+
 on:
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,22 +24,24 @@ jobs:
           free -h
           df -h /
 
-      - name: Setup Build Env & Sync OrangeFox Manifest
+      - name: Setup Build Environment
         run: |
           set -e
           sudo apt-get update
           sudo apt-get install -y git-lfs ccache zip curl python3
           curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
-          chmod a+rx /usr/local/bin/repo
-          mkdir -p ~/fox_work && cd ~/fox_work
-          git config --global user.name "CI" && git config --global user.email "ci@example.com"
-          repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b fox_16.0
-          mkdir -p .repo/local_manifests
-          cp "${{ github.workspace }}/device/xiaomi/viva/orangefox-local-manifest.xml" .repo/local_manifests/viva.xml
-          repo sync -c -j8 --force-sync --no-clone-bundle --no-tags
-          python3 "${{ github.workspace }}/device/xiaomi/viva/.github/scripts/patch_omni_soong.py" vendor/omni
+          sudo chmod a+rx /usr/local/bin/repo
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.com"
 
-      - name: Copy Device Tree & Build
+      - name: Sync OrangeFox 12.1 Sources
+        run: |
+          set -e
+          git clone --depth=1 https://gitlab.com/OrangeFox/sync.git ~/OrangeFox_sync
+          cd ~/OrangeFox_sync
+          ./orangefox_sync.sh --branch 12.1 --path ~/fox_work
+
+      - name: Copy Device Tree & Build Boot Image
         run: |
           set -e
           mkdir -p ~/fox_work/device/xiaomi
@@ -46,19 +50,24 @@ jobs:
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
           export FOX_BUILD_DEVICE=viva
-          export OF_TARGET_DEVICES=viva
-          lunch of_viva-ap2a-eng
+          export FOX_AB_DEVICE=1
+          export LC_ALL=C
+          lunch twrp_viva-eng
           set -o pipefail
           ( while sleep 60; do free -m; df -h / | tail -1; done ) &
           MONITOR=$!
           trap 'kill $MONITOR' EXIT
-          mka adbd recoveryimage -j2 2>&1 | tee ~/build.log
+          mka adbd bootimage -j2 2>&1 | tee ~/build.log
 
-      - name: Upload Artifacts
+      - name: Upload Recovery Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: OrangeFox-viva
-          path: ~/fox_work/out/target/product/viva/OrangeFox*.zip
+          name: OrangeFox-viva-boot
+          path: |
+            ~/fox_work/out/target/product/viva/OrangeFox*.zip
+            ~/fox_work/out/target/product/viva/OrangeFox*.img
+            ~/fox_work/out/target/product/viva/boot.img
+          if-no-files-found: warn
 
       - name: Upload Build Log (on Failure)
         if: failure()
