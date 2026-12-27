@@ -47,7 +47,7 @@ jobs:
 
       - name: Copy Device Tree & Build Boot Image
         run: |
-          set -Eeuxo pipefail
+          set -Eeox pipefail
           exec > >(tee -a "$GITHUB_WORKSPACE/build.log") 2>&1
           trap 'rc=$?; echo "::error::Build setup failed at: $BASH_COMMAND (exit $rc)"; trap - ERR; exit "$rc"' ERR
 
