@@ -57,8 +57,21 @@ jobs:
           cd ~/fox_work
 
           echo "===== ENVSETUP START ====="
-          source build/envsetup.sh
-          echo "===== ENVSETUP COMPLETE ====="
+          # Android/OrangeFox envsetup contains optional checks that may return 1
+          # (for example, the minimal manifest may omit the VTS Android.mk).
+          # Source it in an if-context so errexit/ERR traps do not turn those
+          # optional checks into fatal errors or pollute command-substitution output.
+          if source build/envsetup.sh; then
+            echo "===== ENVSETUP RETURNED SUCCESS ====="
+          else
+            ENVSETUP_RC=$?
+            echo "===== ENVSETUP RETURNED $ENVSETUP_RC; VERIFYING REQUIRED FUNCTIONS ====="
+          fi
+          type lunch >/dev/null 2>&1 || {
+            echo "::error::Android lunch function was not defined by envsetup"
+            exit 1
+          }
+          echo "===== ENVSETUP READY ====="
 
           export ALLOW_MISSING_DEPENDENCIES=true
           export FOX_BUILD_DEVICE=viva
