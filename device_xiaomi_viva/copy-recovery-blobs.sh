@@ -21,6 +21,15 @@ copy_blob() {
     install -D -m "$mode" "$VENDOR_ROOT/$source" "$RECOVERY_ROOT/$destination"
 }
 
+copy_optional() {
+    local source="$1" destination="$2" mode="${3:-0644}"
+    if [[ -f "$VENDOR_ROOT/$source" ]]; then
+        install -D -m "$mode" "$VENDOR_ROOT/$source" "$RECOVERY_ROOT/$destination"
+    else
+        echo "Optional vendor blob not present: $source"
+    fi
+}
+
 # TEE daemon and Keymaster service.
 copy_blob bin/teei_daemon vendor/bin/teei_daemon 0755
 copy_blob bin/hw/android.hardware.keymaster@4.1-service.beanpod vendor/bin/hw/android.hardware.keymaster@4.1-service.beanpod 0755
@@ -29,7 +38,7 @@ copy_blob lib64/hw/android.hardware.gatekeeper@1.0-impl.so vendor/lib64/hw/andro
 copy_blob bin/kmsetkey vendor/bin/kmsetkey 0755
 copy_blob lib64/hw/gatekeeper.default.so vendor/lib64/hw/gatekeeper.default.so
 copy_blob lib64/hw/libSoftGatekeeper.so vendor/lib64/hw/libSoftGatekeeper.so
-copy_blob lib64/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-impl.so vendor/lib64/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-impl.so
+copy_optional lib64/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-impl.so vendor/lib64/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-impl.so
 copy_blob bin/init_thh vendor/bin/init_thh 0755
 copy_blob bin/hw/vendor.microtrust.hardware.thh@2.0-service vendor/bin/hw/vendor.microtrust.hardware.thh@2.0-service 0755
 
