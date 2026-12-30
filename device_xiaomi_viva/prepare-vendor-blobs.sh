@@ -44,7 +44,7 @@ fi
 
 if [[ ! -f "$ANDROID_ROOT/tools/extract-utils/extract_utils.sh" ]]; then
     mkdir -p "$ANDROID_ROOT/tools"
-    git clone --depth=1 https://github.com/LineageOS/android_tools_extract-utils.git "$ANDROID_ROOT/tools/extract-utils"
+    git clone --depth=1 --branch lineage-23.0 https://github.com/LineageOS/android_tools_extract-utils.git "$ANDROID_ROOT/tools/extract-utils"
 fi
 
 echo "Mounting the vendor image read-only for blob extraction..."
