@@ -129,4 +129,30 @@ test -f "$DEVICE_DIR/recovery/root/vendor/lib64/hw/android.hardware.gatekeeper@1
 test -f "$DEVICE_DIR/recovery/root/vendor/lib64/hw/gatekeeper.beanpod.so"
 test -f "$DEVICE_DIR/recovery/root/vendor/etc/vintf/manifest.xml"
 
+# Emit a reproducible audit of the exact firmware and staged recovery blobs.
+AUDIT_FILE="$WORK_DIR/recovery-blob-audit.txt"
+{
+    echo "ROM_URL=$ROM_URL"
+    echo "ROM_MD5=$ROM_MD5"
+    grep -E 'V816.0.4.0.TGDMIXM|ro.vendor.build.fingerprint' "$BUILD_PROP" || true
+    echo "TEE_TA_COUNT=$(find "$DEVICE_DIR/recovery/root/vendor/thh/ta" -maxdepth 1 -type f -name '*.ta' | wc -l)"
+    echo "=== TEE TAs ==="
+    find "$DEVICE_DIR/recovery/root/vendor/thh/ta" -maxdepth 1 -type f -name '*.ta' -print0 | sort -z | xargs -0 sha256sum
+    echo "=== Keymaster / Gatekeeper / TEE ==="
+    for rel in \
+        vendor/bin/teei_daemon \
+        vendor/bin/hw/android.hardware.keymaster@4.1-service.beanpod \
+        vendor/bin/hw/android.hardware.gatekeeper@1.0-service \
+        vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so \
+        vendor/lib64/hw/gatekeeper.beanpod.so \
+        vendor/lib64/hw/kmsetkey.beanpod.so \
+        vendor/lib64/libTEECommon.so \
+        vendor/lib64/libteei_daemon_vfs.so \
+        vendor/etc/vintf/manifest.xml; do
+        sha256sum "$DEVICE_DIR/recovery/root/$rel"
+    done
+    echo "=== Recovery Fstab ==="
+    sha256sum "$DEVICE_DIR/recovery.fstab"
+} > "$AUDIT_FILE"
+
 echo "Vendor extraction, FBE wiring and recovery blob staging validated."
