@@ -49,6 +49,17 @@ fi
 
 echo "Mounting the vendor image read-only for blob extraction..."
 sudo mount -o loop,ro "$VENDOR_OUT/vendor.img" "$MOUNT_ROOT/vendor"
+
+# Verify that the extracted partition is the exact firmware used by the blob manifest.
+BUILD_PROP="$MOUNT_ROOT/vendor/build.prop"
+if [[ ! -f "$BUILD_PROP" ]]; then
+    BUILD_PROP="$MOUNT_ROOT/vendor/etc/build.prop"
+fi
+if [[ ! -f "$BUILD_PROP" ]] || ! grep -q "V816.0.4.0.TGDMIXM" "$BUILD_PROP"; then
+    echo "Vendor fingerprint does not match V816.0.4.0.TGDMIXM" >&2
+    exit 1
+fi
+
 cd "$DEVICE_DIR"
 bash "$DEVICE_DIR/extract-files.sh" "$MOUNT_ROOT"
 
@@ -81,6 +92,17 @@ chmod 0755 "$VENDOR_STAGE/bin/hw/android.hardware.gatekeeper@1.0-service"
 grep -q "android.hardware.keymaster" "$VENDOR_STAGE/etc/vintf/manifest.xml"
 grep -q "android.hardware.gatekeeper" "$VENDOR_STAGE/etc/vintf/manifest.xml"
 grep -q "vendor.microtrust.hardware.thh" "$VENDOR_STAGE/etc/vintf/manifest.xml"
+
+# Keep the firmware's own init definitions visible in CI logs for review.
+for rc in \
+    android.hardware.keymaster@4.1-service.beanpod.rc \
+    microtrust.init_thh.rc \
+    vendor.microtrust.hardware.thh@2.0-service.rc; do
+    if [[ -f "$VENDOR_STAGE/etc/init/$rc" ]]; then
+        echo "===== STOCK VENDOR INIT: $rc ====="
+        sed -n '1,220p' "$VENDOR_STAGE/etc/init/$rc"
+    fi
+done
 
 echo "Staging the exact Android 13 Keymaster, Gatekeeper and TEE blobs..."
 bash "$DEVICE_DIR/copy-recovery-blobs.sh" "$VENDOR_STAGE"
