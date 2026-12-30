@@ -68,9 +68,24 @@ grep -q "vendor.microtrust.hardware.thh" "$VENDOR_STAGE/etc/vintf/manifest.xml"
 echo "Staging the exact Android 13 Keymaster, Gatekeeper and TEE blobs..."
 bash "$DEVICE_DIR/copy-recovery-blobs.sh" "$VENDOR_STAGE"
 
-if [[ ! -x "$ANDROID_ROOT/vendor/xiaomi/viva/proprietary/vendor/bin/teei_daemon" && ! -f "$ANDROID_ROOT/vendor/xiaomi/viva/proprietary/vendor/bin/teei_daemon" ]]; then
+if [[ ! -f "$ANDROID_ROOT/vendor/xiaomi/viva/proprietary/vendor/bin/teei_daemon" ]]; then
     echo "The extracted vendor tree is missing teei_daemon" >&2
     exit 1
 fi
 
-echo "Vendor extraction and recovery blob staging completed."
+# Fail closed if the recovery fstab or crypto service wiring regresses.
+if grep -Eq '^/cache[[:space:]].*/by-name/rescue' "$DEVICE_DIR/recovery.fstab"; then
+    echo "Unsafe Rescue-to-Cache mapping found in recovery.fstab" >&2
+    exit 1
+fi
+grep -Eq '^/data[[:space:]].*fileencryption=.*v2.*keydirectory=/metadata/vold/metadata_encryption' "$DEVICE_DIR/recovery.fstab"
+grep -q 'TW_SKIP_ADDITIONAL_FSTAB := true' "$DEVICE_DIR/BoardConfig.mk"
+grep -q 'import /init.microtrust.rc' "$DEVICE_DIR/recovery/root/init.recovery.mt6781.rc"
+grep -q 'service keymaster-4-1' "$DEVICE_DIR/recovery/root/init.recovery.mt6781.rc"
+grep -q 'service gatekeeper-1-0' "$DEVICE_DIR/recovery/root/init.recovery.mt6781.rc"
+test -x "$DEVICE_DIR/recovery/root/system/bin/teei_daemon"
+test -x "$DEVICE_DIR/recovery/root/system/bin/android.hardware.keymaster@4.1-service.beanpod"
+test -f "$DEVICE_DIR/recovery/root/vendor/lib64/hw/gatekeeper.beanpod.so"
+test -f "$DEVICE_DIR/recovery/root/vendor/etc/vintf/manifest.xml"
+
+echo "Vendor extraction, FBE wiring and recovery blob staging validated."
