@@ -46,6 +46,7 @@ copy_blob lib64/wechat.beanpod.so vendor/lib64/wechat.beanpod.so
 
 # Copy the complete firmware TA set. Do not mix TAs from different firmware builds.
 mkdir -p "$RECOVERY_ROOT/vendor/thh/ta"
+find "$RECOVERY_ROOT/vendor/thh/ta" -maxdepth 1 -type f -name "*.ta" -delete
 if [[ ! -f "$VENDOR_ROOT/thh/ta/0102030405060708090a0b0c0d0e0f10.ta" ]]; then echo "Missing TEE TA: 0102030405060708090a0b0c0d0e0f10.ta" >&2; exit 1; fi
 install -m 0644 "$VENDOR_ROOT/thh/ta/0102030405060708090a0b0c0d0e0f10.ta" "$RECOVERY_ROOT/vendor/thh/ta/0102030405060708090a0b0c0d0e0f10.ta"
 if [[ ! -f "$VENDOR_ROOT/thh/ta/020f0000000000000000000000000000.ta" ]]; then echo "Missing TEE TA: 020f0000000000000000000000000000.ta" >&2; exit 1; fi
