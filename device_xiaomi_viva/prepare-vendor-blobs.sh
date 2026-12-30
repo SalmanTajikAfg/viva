@@ -55,8 +55,8 @@ bash "$DEVICE_DIR/extract-files.sh" "$MOUNT_ROOT"
 echo "Staging the exact Android 13 Keymaster, Gatekeeper and TEE blobs..."
 bash "$DEVICE_DIR/copy-recovery-blobs.sh" "$ANDROID_ROOT/vendor/xiaomi/viva/proprietary/vendor"
 
-if [[ ! -f "$ANDROID_ROOT/vendor/xiaomi/viva/viva-vendor.mk" ]]; then
-    echo "Vendor makefile was not generated" >&2
+if [[ ! -x "$ANDROID_ROOT/vendor/xiaomi/viva/proprietary/vendor/bin/teei_daemon" && ! -f "$ANDROID_ROOT/vendor/xiaomi/viva/proprietary/vendor/bin/teei_daemon" ]]; then
+    echo "The extracted vendor tree is missing teei_daemon" >&2
     exit 1
 fi
 
