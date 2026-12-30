@@ -11,7 +11,7 @@
 
 ## Recovery-specific storage and crypto policy
 
-- The OEM `rescue` partition is not a cache partition. It is intentionally absent from `recovery.fstab`; do not map it to `/cache` or expose it to normal wipe/format actions.
+- This recovery reserves the OEM `rescue` partition and intentionally omits it from `recovery.fstab`; do not expose it as `/cache` or include it in normal wipe/format actions.
 - `TW_SKIP_ADDITIONAL_FSTAB := true` prevents the stock MTK fstab alias (`rescue -> /cache`) from being reintroduced at runtime.
 - `/data` uses FBE v2 with metadata encryption at `/metadata/vold/metadata_encryption`.
 - Recovery crypto uses the matching Android 13 Beanpod Keymaster 4.1, Gatekeeper, Microtrust TEE libraries, and the 26 TAs listed in `proprietary-files.txt`.
