@@ -106,6 +106,17 @@ TW_INPUT_BLACKLIST := "hbtp_vm"
 TW_USE_TOOLBOX := true
 TW_INCLUDE_REPACKTOOLS := true
 
+# Metadata and file-based encryption support.
+# Device fstab confirms FBE v2 + inlinecrypt and metadata key directory.
+BOARD_USES_METADATA_PARTITION := true
+BOARD_ROOT_EXTRA_FOLDERS += metadata
+
+# Crypto / FBE support in recovery.
+TW_INCLUDE_CRYPTO := true
+TW_INCLUDE_CRYPTO_FBE := true
+TW_INCLUDE_FBE_METADATA_DECRYPT := true
+TW_USE_FSCRYPT_POLICY := 2
+
 # OrangeFox settings that are valid as make variables
 OF_MAINTAINER := SalmanTajik
 OF_DISABLE_MIUI_OTA_BY_DEFAULT := 1
