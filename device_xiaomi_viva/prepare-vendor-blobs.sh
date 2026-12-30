@@ -61,6 +61,23 @@ if [[ ! -f "$MOUNT_ROOT/vendor/etc/vintf/manifest.xml" ]]; then
     exit 1
 fi
 cp -a "$MOUNT_ROOT/vendor/etc/vintf/." "$VENDOR_STAGE/etc/vintf/"
+
+# These AOSP/MediaTek HAL files are present in the stock vendor image but are
+# intentionally not listed as proprietary blobs by the Lineage extraction list.
+for rel in \
+    bin/hw/android.hardware.gatekeeper@1.0-service \
+    lib64/hw/android.hardware.gatekeeper@1.0-impl.so \
+    lib64/hw/gatekeeper.default.so \
+    lib64/hw/libSoftGatekeeper.so \
+    lib64/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-impl.so; do
+    if [[ -f "$MOUNT_ROOT/vendor/$rel" ]]; then
+        install -D -m 0644 "$MOUNT_ROOT/vendor/$rel" "$VENDOR_STAGE/$rel"
+        case "$rel" in
+            bin/hw/*) chmod 0755 "$VENDOR_STAGE/$rel" ;;
+        esac
+    fi
+done
+chmod 0755 "$VENDOR_STAGE/bin/hw/android.hardware.gatekeeper@1.0-service"
 grep -q "android.hardware.keymaster" "$VENDOR_STAGE/etc/vintf/manifest.xml"
 grep -q "android.hardware.gatekeeper" "$VENDOR_STAGE/etc/vintf/manifest.xml"
 grep -q "vendor.microtrust.hardware.thh" "$VENDOR_STAGE/etc/vintf/manifest.xml"
@@ -83,8 +100,10 @@ grep -q 'TW_SKIP_ADDITIONAL_FSTAB := true' "$DEVICE_DIR/BoardConfig.mk"
 grep -q 'import /init.microtrust.rc' "$DEVICE_DIR/recovery/root/init.recovery.mt6781.rc"
 grep -q 'service keymaster-4-1' "$DEVICE_DIR/recovery/root/init.recovery.mt6781.rc"
 grep -q 'service gatekeeper-1-0' "$DEVICE_DIR/recovery/root/init.recovery.mt6781.rc"
-test -x "$DEVICE_DIR/recovery/root/system/bin/teei_daemon"
-test -x "$DEVICE_DIR/recovery/root/system/bin/android.hardware.keymaster@4.1-service.beanpod"
+test -x "$DEVICE_DIR/recovery/root/vendor/bin/teei_daemon"
+test -x "$DEVICE_DIR/recovery/root/vendor/bin/hw/android.hardware.keymaster@4.1-service.beanpod"
+test -x "$DEVICE_DIR/recovery/root/vendor/bin/hw/android.hardware.gatekeeper@1.0-service"
+test -f "$DEVICE_DIR/recovery/root/vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so"
 test -f "$DEVICE_DIR/recovery/root/vendor/lib64/hw/gatekeeper.beanpod.so"
 test -f "$DEVICE_DIR/recovery/root/vendor/etc/vintf/manifest.xml"
 
