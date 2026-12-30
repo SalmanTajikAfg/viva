@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - fix/fbe-orangefox-viva
+      - work/fbe-recovery-config
 
 jobs:
   build:
