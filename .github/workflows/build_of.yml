@@ -62,6 +62,10 @@ jobs:
           mkdir -p ~/fox_work/device/xiaomi
           cp -r "${{ github.workspace }}/device/xiaomi/viva/device_xiaomi_viva" ~/fox_work/device/xiaomi/viva
 
+          echo "===== VALIDATE VENDOR PREPARATION SCRIPTS ====="
+          bash -n ~/fox_work/device/xiaomi/viva/prepare-vendor-blobs.sh
+          bash -n ~/fox_work/device/xiaomi/viva/copy-recovery-blobs.sh
+
           echo "===== STOCK VENDOR BLOBS & RECOVERY CRYPTO SETUP ====="
           bash ~/fox_work/device/xiaomi/viva/prepare-vendor-blobs.sh ~/fox_work
 
