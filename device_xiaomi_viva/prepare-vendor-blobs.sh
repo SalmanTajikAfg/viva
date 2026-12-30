@@ -43,8 +43,11 @@ if [[ ! -s "$VENDOR_OUT/vendor.img" ]]; then
 fi
 
 if [[ ! -f "$ANDROID_ROOT/tools/extract-utils/extract_utils.sh" ]]; then
-    mkdir -p "$ANDROID_ROOT/tools"
-    git clone --depth=1 --branch lineage-23.0 https://github.com/LineageOS/android_tools_extract-utils.git "$ANDROID_ROOT/tools/extract-utils"
+    mkdir -p "$ANDROID_ROOT/tools/extract-utils"
+    git -C "$ANDROID_ROOT/tools/extract-utils" init
+    git -C "$ANDROID_ROOT/tools/extract-utils" remote add origin https://github.com/LineageOS/android_tools_extract-utils.git
+    git -C "$ANDROID_ROOT/tools/extract-utils" fetch --depth=1 origin 80ddefe4e410184327201e0cef910cb447e1e1fb
+    git -C "$ANDROID_ROOT/tools/extract-utils" checkout --detach FETCH_HEAD
 fi
 
 echo "Mounting the vendor image read-only for blob extraction..."
