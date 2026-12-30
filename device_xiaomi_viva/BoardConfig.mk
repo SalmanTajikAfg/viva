@@ -92,6 +92,7 @@ TARGET_BOARD_PLATFORM := mt6781
 TARGET_NO_RECOVERY := true
 TW_HAS_NO_RECOVERY_PARTITION := true
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
+DEVICE_MANIFEST_FILE := $(DEVICE_PATH)/recovery/root/vendor/etc/vintf/manifest.xml
 # Use only the device recovery fstab; the stock MTK fstab aliases Rescue as /cache.
 TW_SKIP_ADDITIONAL_FSTAB := true
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
