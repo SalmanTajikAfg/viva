@@ -22,9 +22,14 @@ copy_blob() {
 }
 
 # TEE daemon and Keymaster service.
-copy_blob bin/teei_daemon system/bin/teei_daemon 0755
-copy_blob bin/hw/android.hardware.keymaster@4.1-service.beanpod system/bin/android.hardware.keymaster@4.1-service.beanpod 0755
+copy_blob bin/teei_daemon vendor/bin/teei_daemon 0755
+copy_blob bin/hw/android.hardware.keymaster@4.1-service.beanpod vendor/bin/hw/android.hardware.keymaster@4.1-service.beanpod 0755
+copy_blob bin/hw/android.hardware.gatekeeper@1.0-service vendor/bin/hw/android.hardware.gatekeeper@1.0-service 0755
+copy_blob lib64/hw/android.hardware.gatekeeper@1.0-impl.so vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so
 copy_blob bin/kmsetkey vendor/bin/kmsetkey 0755
+copy_blob lib64/hw/gatekeeper.default.so vendor/lib64/hw/gatekeeper.default.so
+copy_blob lib64/hw/libSoftGatekeeper.so vendor/lib64/hw/libSoftGatekeeper.so
+copy_blob lib64/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-impl.so vendor/lib64/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-impl.so
 copy_blob bin/init_thh vendor/bin/init_thh 0755
 copy_blob bin/hw/vendor.microtrust.hardware.thh@2.0-service vendor/bin/hw/vendor.microtrust.hardware.thh@2.0-service 0755
 
