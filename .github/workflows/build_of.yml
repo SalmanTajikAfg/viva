@@ -32,12 +32,18 @@ jobs:
         run: |
           set -e
           sudo apt-get update
-          sudo apt-get install -y git-lfs ccache zip curl python3 golang-go xz-utils
+          sudo apt-get install -y git-lfs ccache zip curl python3 xz-utils
           git lfs install
           curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
           sudo chmod a+rx /usr/local/bin/repo
           git config --global user.name "CI"
           git config --global user.email "ci@example.com"
+
+      - name: Setup Go for payload-dumper-go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.0'
+          cache: false
 
       - name: Sync OrangeFox 12.1 Sources
         run: |
