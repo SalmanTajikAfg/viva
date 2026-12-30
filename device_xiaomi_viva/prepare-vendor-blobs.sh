@@ -48,7 +48,7 @@ if [[ ! -f "$ANDROID_ROOT/tools/extract-utils/extract_utils.sh" ]]; then
 fi
 
 echo "Mounting the vendor image read-only for blob extraction..."
-sudo mount -o loop,ro "$VENDOR_OUT/vendor.img" "$MOUNT_ROOT/vendor"
+sudo mount -o loop,ro,noload "$VENDOR_OUT/vendor.img" "$MOUNT_ROOT/vendor"
 
 # Verify that the extracted partition is the exact firmware used by the blob manifest.
 BUILD_PROP="$MOUNT_ROOT/vendor/build.prop"
