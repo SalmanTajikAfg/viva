@@ -52,8 +52,21 @@ sudo mount -o loop,ro "$VENDOR_OUT/vendor.img" "$MOUNT_ROOT/vendor"
 cd "$DEVICE_DIR"
 bash "$DEVICE_DIR/extract-files.sh" "$MOUNT_ROOT"
 
+# VINTF declarations are configuration, not proprietary blobs, so stage them
+# directly from the same verified vendor image.
+VENDOR_STAGE="$ANDROID_ROOT/vendor/xiaomi/viva/proprietary/vendor"
+mkdir -p "$VENDOR_STAGE/etc/vintf"
+if [[ ! -f "$MOUNT_ROOT/vendor/etc/vintf/manifest.xml" ]]; then
+    echo "The matching vendor image has no VINTF manifest" >&2
+    exit 1
+fi
+cp -a "$MOUNT_ROOT/vendor/etc/vintf/." "$VENDOR_STAGE/etc/vintf/"
+grep -q "android.hardware.keymaster" "$VENDOR_STAGE/etc/vintf/manifest.xml"
+grep -q "android.hardware.gatekeeper" "$VENDOR_STAGE/etc/vintf/manifest.xml"
+grep -q "vendor.microtrust.hardware.thh" "$VENDOR_STAGE/etc/vintf/manifest.xml"
+
 echo "Staging the exact Android 13 Keymaster, Gatekeeper and TEE blobs..."
-bash "$DEVICE_DIR/copy-recovery-blobs.sh" "$ANDROID_ROOT/vendor/xiaomi/viva/proprietary/vendor"
+bash "$DEVICE_DIR/copy-recovery-blobs.sh" "$VENDOR_STAGE"
 
 if [[ ! -x "$ANDROID_ROOT/vendor/xiaomi/viva/proprietary/vendor/bin/teei_daemon" && ! -f "$ANDROID_ROOT/vendor/xiaomi/viva/proprietary/vendor/bin/teei_daemon" ]]; then
     echo "The extracted vendor tree is missing teei_daemon" >&2
