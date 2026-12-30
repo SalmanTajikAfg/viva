@@ -32,12 +32,18 @@ jobs:
         run: |
           set -e
           sudo apt-get update
-          sudo apt-get install -y git-lfs ccache zip curl python3
+          sudo apt-get install -y git-lfs ccache zip curl python3 xz-utils
           git lfs install
           curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
           sudo chmod a+rx /usr/local/bin/repo
           git config --global user.name "CI"
           git config --global user.email "ci@example.com"
+
+      - name: Setup Go for payload-dumper-go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.0'
+          cache: false
 
       - name: Sync OrangeFox 12.1 Sources
         run: |
@@ -55,6 +61,14 @@ jobs:
           echo "===== DEVICE TREE COPY ====="
           mkdir -p ~/fox_work/device/xiaomi
           cp -r "${{ github.workspace }}/device/xiaomi/viva/device_xiaomi_viva" ~/fox_work/device/xiaomi/viva
+
+          echo "===== VALIDATE VENDOR PREPARATION SCRIPTS ====="
+          bash -n ~/fox_work/device/xiaomi/viva/prepare-vendor-blobs.sh
+          bash -n ~/fox_work/device/xiaomi/viva/copy-recovery-blobs.sh
+
+          echo "===== STOCK VENDOR BLOBS & RECOVERY CRYPTO SETUP ====="
+          bash ~/fox_work/device/xiaomi/viva/prepare-vendor-blobs.sh ~/fox_work
+
           cd ~/fox_work
 
           echo "===== ENVSETUP START ====="
@@ -77,6 +91,7 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export FOX_BUILD_DEVICE=viva
           export FOX_AB_DEVICE=1
+          export OF_DEFAULT_KEYMASTER_VERSION=4.1
           export LC_ALL=C
 
           echo "===== LUNCH START ====="
@@ -99,6 +114,7 @@ jobs:
           find ~/fox_work/out/target/product/viva -maxdepth 1 -type f \
             \( -name 'OrangeFox*.zip' -o -name 'OrangeFox*.img' -o -name 'boot.img' \) \
             -exec cp -f {} "$GITHUB_WORKSPACE/artifacts/" \;
+          cp -f ~/fox_work/recovery-blob-audit.txt "$GITHUB_WORKSPACE/artifacts/"
 
       - name: Upload Recovery Artifacts
         uses: actions/upload-artifact@v4
@@ -107,11 +123,11 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
 
-      - name: Upload Build Log (on Failure)
-        if: failure()
+      - name: Upload Build Log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: orangefox-viva-build-log
           path: build.log
           if-no-files-found: warn
-          retention-days: 3
+          retention-days: 7

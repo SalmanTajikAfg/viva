@@ -74,7 +74,6 @@ endif
 # Partitions
 BOARD_FLASH_BLOCK_SIZE := 131072 # (BOARD_KERNEL_PAGESIZE * 64)
 BOARD_BOOTIMAGE_PARTITION_SIZE := 134217728
-BOARD_RECOVERYIMAGE_PARTITION_SIZE := 134217728
 BOARD_HAS_LARGE_FILESYSTEM := true
 BOARD_SYSTEMIMAGE_PARTITION_TYPE := ext4
 # The device's userdata partition is F2FS (confirmed from the running system).
@@ -90,6 +89,11 @@ BOARD_XIAOMI_DYNAMIC_PARTITIONS_SIZE := 9122611200 # TODO: Fix hardcoded value
 TARGET_BOARD_PLATFORM := mt6781
 
 # Recovery
+TW_HAS_NO_RECOVERY_PARTITION := true
+TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
+DEVICE_MANIFEST_FILE := $(DEVICE_PATH)/recovery/root/vendor/etc/vintf/manifest.xml
+# Use only the device recovery fstab; the stock MTK fstab aliases Rescue as /cache.
+TW_SKIP_ADDITIONAL_FSTAB := true
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
