@@ -20,9 +20,9 @@
 /system/framework            overlay     overlay                              flags=display=framework
 /system/etc/sysconfig        overlay     overlay                              flags=display=sysconfig
 /system/etc/permissions      overlay     overlay                              flags=display=permissions
+# Rescue is intentionally not exposed as /cache: preserve OEM rescue data.
 /metadata                    ext4        /dev/block/by-name/metadata          flags=display=metadata
-/data                        f2fs        /dev/block/by-name/userdata          flags=display=data
-/cache                       ext4        /dev/block/by-name/rescue            flags=display=cache
+/data                        f2fs        /dev/block/by-name/userdata          flags=display=data;fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized;keydirectory=/metadata/vold/metadata_encryption
 /mnt/vendor/protect_f        ext4        /dev/block/by-name/protect1          flags=display=protect_f
 /mnt/vendor/protect_s        ext4        /dev/block/by-name/protect2          flags=display=protect_s
 /mnt/vendor/nvdata           ext4        /dev/block/by-name/nvdata            flags=display=nvdata

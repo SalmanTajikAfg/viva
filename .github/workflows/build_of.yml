@@ -1,6 +1,12 @@
 name: Build OrangeFox Recovery (viva)
+
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/fbe-orangefox-viva
+      - work/fbe-recovery-config
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,48 +28,106 @@ jobs:
           free -h
           df -h /
 
-      - name: Setup Build Env & Sync OrangeFox Manifest
+      - name: Setup Build Environment
         run: |
           set -e
           sudo apt-get update
-          sudo apt-get install -y git-lfs ccache zip curl python3
+          sudo apt-get install -y git-lfs ccache zip curl python3 xz-utils
+          git lfs install
           curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
-          chmod a+rx /usr/local/bin/repo
-          mkdir -p ~/fox_work && cd ~/fox_work
-          git config --global user.name "CI" && git config --global user.email "ci@example.com"
-          repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b fox_16.0
-          mkdir -p .repo/local_manifests
-          cp "${{ github.workspace }}/device/xiaomi/viva/orangefox-local-manifest.xml" .repo/local_manifests/viva.xml
-          repo sync -c -j8 --force-sync --no-clone-bundle --no-tags
-          python3 "${{ github.workspace }}/device/xiaomi/viva/.github/scripts/patch_omni_soong.py" vendor/omni
+          sudo chmod a+rx /usr/local/bin/repo
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.com"
 
-      - name: Copy Device Tree & Build
+      - name: Setup Go for payload-dumper-go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.0'
+          cache: false
+
+      - name: Sync OrangeFox 12.1 Sources
         run: |
           set -e
+          git clone --depth=1 https://gitlab.com/OrangeFox/sync.git ~/OrangeFox_sync
+          cd ~/OrangeFox_sync
+          ./orangefox_sync.sh --branch 12.1 --path ~/fox_work
+
+      - name: Copy Device Tree & Build Boot Image
+        run: |
+          set -Eeox pipefail
+          exec > >(tee -a "$GITHUB_WORKSPACE/build.log") 2>&1
+          trap 'rc=$?; echo "::error::Build setup failed at: $BASH_COMMAND (exit $rc)"; trap - ERR; exit "$rc"' ERR
+
+          echo "===== DEVICE TREE COPY ====="
           mkdir -p ~/fox_work/device/xiaomi
           cp -r "${{ github.workspace }}/device/xiaomi/viva/device_xiaomi_viva" ~/fox_work/device/xiaomi/viva
+
+          echo "===== VALIDATE VENDOR PREPARATION SCRIPTS ====="
+          bash -n ~/fox_work/device/xiaomi/viva/prepare-vendor-blobs.sh
+          bash -n ~/fox_work/device/xiaomi/viva/copy-recovery-blobs.sh
+
+          echo "===== STOCK VENDOR BLOBS & RECOVERY CRYPTO SETUP ====="
+          bash ~/fox_work/device/xiaomi/viva/prepare-vendor-blobs.sh ~/fox_work
+
           cd ~/fox_work
-          source build/envsetup.sh
+
+          echo "===== ENVSETUP START ====="
+          # Android/OrangeFox envsetup contains optional checks that may return 1
+          # (for example, the minimal manifest may omit the VTS Android.mk).
+          # Source it in an if-context so errexit/ERR traps do not turn those
+          # optional checks into fatal errors or pollute command-substitution output.
+          if source build/envsetup.sh; then
+            echo "===== ENVSETUP RETURNED SUCCESS ====="
+          else
+            ENVSETUP_RC=$?
+            echo "===== ENVSETUP RETURNED $ENVSETUP_RC; VERIFYING REQUIRED FUNCTIONS ====="
+          fi
+          type lunch >/dev/null 2>&1 || {
+            echo "::error::Android lunch function was not defined by envsetup"
+            exit 1
+          }
+          echo "===== ENVSETUP READY ====="
+
           export ALLOW_MISSING_DEPENDENCIES=true
           export FOX_BUILD_DEVICE=viva
-          export OF_TARGET_DEVICES=viva
-          lunch of_viva-ap2a-eng
-          set -o pipefail
-          ( while sleep 60; do free -m; df -h / | tail -1; done ) &
-          MONITOR=$!
-          trap 'kill $MONITOR' EXIT
-          mka adbd recoveryimage -j2 2>&1 | tee ~/build.log
+          export FOX_AB_DEVICE=1
+          export OF_DEFAULT_KEYMASTER_VERSION=4.1
+          export LC_ALL=C
 
-      - name: Upload Artifacts
+          echo "===== LUNCH START ====="
+          lunch twrp_viva-eng
+          echo "===== LUNCH COMPLETE ====="
+          echo "===== BUILD START ====="
+
+          ( while sleep 60; do
+              echo "===== RESOURCE MONITOR ====="
+              free -h
+              df -h /
+            done ) &
+          MONITOR=$!
+          trap 'kill "$MONITOR" 2>/dev/null || true' EXIT
+
+          mka adbd bootimage -j2
+          echo "===== BUILD COMPLETE ====="
+
+          mkdir -p "$GITHUB_WORKSPACE/artifacts"
+          find ~/fox_work/out/target/product/viva -maxdepth 1 -type f \
+            \( -name 'OrangeFox*.zip' -o -name 'OrangeFox*.img' -o -name 'boot.img' \) \
+            -exec cp -f {} "$GITHUB_WORKSPACE/artifacts/" \;
+          cp -f ~/fox_work/recovery-blob-audit.txt "$GITHUB_WORKSPACE/artifacts/"
+
+      - name: Upload Recovery Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: OrangeFox-viva
-          path: ~/fox_work/out/target/product/viva/OrangeFox*.zip
+          name: OrangeFox-viva-boot
+          path: artifacts/*
+          if-no-files-found: error
 
-      - name: Upload Build Log (on Failure)
-        if: failure()
+      - name: Upload Build Log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: orangefox-viva-build-log
-          path: ~/build.log
-          retention-days: 3
+          path: build.log
+          if-no-files-found: warn
+          retention-days: 7
