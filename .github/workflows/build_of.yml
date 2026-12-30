@@ -110,6 +110,7 @@ jobs:
           find ~/fox_work/out/target/product/viva -maxdepth 1 -type f \
             \( -name 'OrangeFox*.zip' -o -name 'OrangeFox*.img' -o -name 'boot.img' \) \
             -exec cp -f {} "$GITHUB_WORKSPACE/artifacts/" \;
+          cp -f ~/fox_work/recovery-blob-audit.txt "$GITHUB_WORKSPACE/artifacts/"
 
       - name: Upload Recovery Artifacts
         uses: actions/upload-artifact@v4
@@ -118,11 +119,11 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
 
-      - name: Upload Build Log (on Failure)
-        if: failure()
+      - name: Upload Build Log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: orangefox-viva-build-log
           path: build.log
           if-no-files-found: warn
-          retention-days: 3
+          retention-days: 7
