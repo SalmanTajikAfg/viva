@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Download the matching official Android 13 ROM, extract vendor blobs, and
+# stage the MediaTek Keymaster/Gatekeeper/TEE files for the recovery ramdisk.
+set -euo pipefail
+
+DEVICE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ANDROID_ROOT="$(cd "$DEVICE_DIR/../../.." && pwd)"
+WORK_DIR="${1:-$ANDROID_ROOT}"
+ROM_URL="https://bigota.d.miui.com/OS1.0.4.0.TGDMIXM/miui_VIVAGlobal_OS1.0.4.0.TGDMIXM_711b120a23_13.0.zip"
+ROM_MD5="711b120a23b0b1bace3faa29c11817f3"
+ROM_ZIP="$WORK_DIR/viva_android13_vendor_source.zip"
+VENDOR_OUT="$WORK_DIR/viva_vendor_payload"
+MOUNT_ROOT="$WORK_DIR/viva_vendor_mount"
+
+cleanup() {
+    if mountpoint -q "$MOUNT_ROOT/vendor" 2>/dev/null; then
+        sudo umount "$MOUNT_ROOT/vendor" || true
+    fi
+    rm -rf "$ROM_ZIP" "$VENDOR_OUT" "$MOUNT_ROOT"
+}
+trap cleanup EXIT
+
+mkdir -p "$WORK_DIR" "$VENDOR_OUT" "$MOUNT_ROOT/vendor"
+
+if [[ ! -f "$(go env GOPATH)/bin/payload-dumper-go" ]]; then
+    go install github.com/ssut/payload-dumper-go@latest
+fi
+DUMPER="$(go env GOPATH)/bin/payload-dumper-go"
+if [[ ! -x "$DUMPER" ]]; then
+    echo "payload-dumper-go was not installed" >&2
+    exit 1
+fi
+
+echo "Downloading official viva Android 13 vendor source..."
+curl --fail --location --retry 5 --retry-delay 5 --retry-all-errors "$ROM_URL" -o "$ROM_ZIP"
+echo "$ROM_MD5  $ROM_ZIP" | md5sum --check -
+
+echo "Extracting only the vendor partition from the verified OTA..."
+"$DUMPER" -p vendor -o "$VENDOR_OUT" "$ROM_ZIP"
+if [[ ! -s "$VENDOR_OUT/vendor.img" ]]; then
+    echo "The OTA did not produce vendor.img" >&2
+    exit 1
+fi
+
+if [[ ! -f "$ANDROID_ROOT/tools/extract-utils/extract_utils.sh" ]]; then
+    mkdir -p "$ANDROID_ROOT/tools"
+    git clone --depth=1 https://github.com/LineageOS/android_tools_extract-utils.git "$ANDROID_ROOT/tools/extract-utils"
+fi
+
+echo "Mounting the vendor image read-only for blob extraction..."
+sudo mount -o loop,ro "$VENDOR_OUT/vendor.img" "$MOUNT_ROOT/vendor"
+cd "$DEVICE_DIR"
+bash "$DEVICE_DIR/extract-files.sh" "$MOUNT_ROOT"
+
+echo "Staging the exact Android 13 Keymaster, Gatekeeper and TEE blobs..."
+bash "$DEVICE_DIR/copy-recovery-blobs.sh" "$ANDROID_ROOT/vendor/xiaomi/viva/proprietary/vendor"
+
+if [[ ! -f "$ANDROID_ROOT/vendor/xiaomi/viva/viva-vendor.mk" ]]; then
+    echo "Vendor makefile was not generated" >&2
+    exit 1
+fi
+
+echo "Vendor extraction and recovery blob staging completed."
