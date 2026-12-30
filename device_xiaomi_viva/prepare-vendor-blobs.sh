@@ -23,7 +23,7 @@ trap cleanup EXIT
 mkdir -p "$WORK_DIR" "$VENDOR_OUT" "$MOUNT_ROOT/vendor"
 
 if [[ ! -f "$(go env GOPATH)/bin/payload-dumper-go" ]]; then
-    go install github.com/ssut/payload-dumper-go@latest
+    go install github.com/ssut/payload-dumper-go@c3a50ba8d784764c06143c1f82971cd81a77f9d6
 fi
 DUMPER="$(go env GOPATH)/bin/payload-dumper-go"
 if [[ ! -x "$DUMPER" ]]; then
