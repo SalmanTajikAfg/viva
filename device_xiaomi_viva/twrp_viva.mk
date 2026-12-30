@@ -9,7 +9,6 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 $(call inherit-product, $(DEVICE_PATH)/device.mk)
 
-# Include extracted Android 13 vendor blobs when available.
 $(call inherit-product, vendor/twrp/config/common.mk)
 
 PRODUCT_NAME := twrp_viva
