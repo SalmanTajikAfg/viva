@@ -58,8 +58,8 @@ BUILD_PROP="$MOUNT_ROOT/vendor/build.prop"
 if [[ ! -f "$BUILD_PROP" ]]; then
     BUILD_PROP="$MOUNT_ROOT/vendor/etc/build.prop"
 fi
-if [[ ! -f "$BUILD_PROP" ]] || ! grep -q "V816.0.4.0.TGDMIXM" "$BUILD_PROP"; then
-    echo "Vendor fingerprint does not match V816.0.4.0.TGDMIXM" >&2
+if [[ ! -f "$BUILD_PROP" ]] || ! grep -Fq "Redmi/viva_global/viva:12/SP1A.210812.016/V816.0.4.0.TGDMIXM:user/release-keys" "$BUILD_PROP"; then
+    echo "Vendor fingerprint does not match the device-reported Android 12 vendor build" >&2
     exit 1
 fi
 
