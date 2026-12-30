@@ -105,4 +105,11 @@ if [[ "$TA_COUNT" -lt 26 ]]; then
     exit 1
 fi
 
+
+# Preserve the matching vendor VINTF declarations for the HIDL services.
+if [[ -d "$VENDOR_ROOT/etc/vintf" ]]; then
+    mkdir -p "$RECOVERY_ROOT/vendor/etc/vintf"
+    cp -a "$VENDOR_ROOT/etc/vintf/." "$RECOVERY_ROOT/vendor/etc/vintf/"
+fi
+
 echo "Staged Keymaster 4.1, Gatekeeper, Microtrust TEE and $TA_COUNT TAs."
