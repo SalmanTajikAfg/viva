@@ -89,9 +89,9 @@ for rel in \
     fi
 done
 chmod 0755 "$VENDOR_STAGE/bin/hw/android.hardware.gatekeeper@1.0-service"
-grep -q "android.hardware.keymaster" "$VENDOR_STAGE/etc/vintf/manifest.xml"
-grep -q "android.hardware.gatekeeper" "$VENDOR_STAGE/etc/vintf/manifest.xml"
-grep -q "vendor.microtrust.hardware.thh" "$VENDOR_STAGE/etc/vintf/manifest.xml"
+grep -R -q "android.hardware.keymaster" "$VENDOR_STAGE/etc/vintf"
+grep -R -q "android.hardware.gatekeeper" "$VENDOR_STAGE/etc/vintf"
+grep -R -q "vendor.microtrust.hardware.thh" "$VENDOR_STAGE/etc/vintf"
 
 # Keep the firmware's own init definitions visible in CI logs for review.
 for rc in \
